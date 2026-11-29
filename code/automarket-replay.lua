@@ -1,6 +1,7 @@
--- An explicit adapter for the reviewed Automarket 1.1.0 wire format.
+-- Automarket 1.1.0 and 1.1.1 share the settings packet and saved data layout.
 -- Weekly trades are deterministic simulation work and must not be injected twice.
 local M={SIZE=272}
+local supported={['1.1.0']=true,['1.1.1']=true}
 local function integer(value,lo,hi,label)
   return require('code/validation').integer(value,lo,hi,label)
 end
@@ -27,18 +28,18 @@ function M.current()
   local versions={}
   for _,extension in ipairs(allActiveExtensions or {}) do versions[extension.name]=extension.version end
   if not versions.automarket then return nil end
-  assert(versions.automarket=='1.1.0','Replay adapter requires Automarket 1.1.0')
+  assert(supported[versions.automarket],'Replay adapter requires Automarket 1.1.0 or 1.1.1')
   assert(majorOne(versions.protocol) and majorOne(versions['map-extensions']),
     'Automarket replay adapter requires protocol 1.x and map-extensions 1.x')
   local protocol=assert(modules and modules.protocol,'Automarket replay protocol is unavailable')
   local id=protocol:getProtocolNumber('automarket','commitSingle')
   integer(id,130,2147483647,'Automarket protocol number')
-  return {version='1.1.0',protocol=id}
+  return {version=versions.automarket,protocol=id}
 end
 
 function M.descriptor(value)
   if value==nil then return end
-  assert(type(value)=='table' and value.version=='1.1.0','Unsupported Automarket replay adapter')
+  assert(type(value)=='table' and supported[value.version],'Unsupported Automarket replay adapter')
   integer(value.protocol,130,2147483647,'Automarket protocol number')
 end
 

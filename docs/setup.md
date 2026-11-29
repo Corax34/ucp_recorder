@@ -78,7 +78,7 @@ Recorder does not bundle or install them. The combination under investigation is
 | --- | --- |
 | recorder | The selected PR release version |
 | Ascension-Multiplayer | 1.0.11 |
-| automarket | 1.1.0; the adapter checks this exact wire format |
+| automarket | 1.1.0 or 1.1.1, with playback using the recorded version |
 | protocol | 1.0.0 for the Automarket adapter |
 | map-extensions | 1.0.0, or a 1.x with the save archive API (see [0.52.0 compatibility](compatibility-0.52.0.md)) |
 | ucp2-legacy | 2.15.2 with saved simulation state and its dependencies |
