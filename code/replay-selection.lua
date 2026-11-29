@@ -2,12 +2,16 @@ local fixes=require('code/fixes')
 local unpack=table.unpack or unpack
 local M={}
 
--- World mouse and troop panel callbacks are local input. The group guards
--- start after key interpretation, leaving Alt bookmarks and matched-group focus intact.
+-- The mouse callback draws destinations before handling selection input.
+-- Its early deselect tail has already restored the caller's stack.
 local sites={
+  {'World mouse early deselection',
+    'E9 ? ? ? ? 39 1D ? ? ? ? 0F 85 ? ? ? ? A1 ? ? ? ? 8B CE 2B 0D ? ? ? ? 55 83 F9 46',
+    5,'return',5,true,'tail'},
   {'World mouse selection',
-    '83 EC 24 53 56 57 8B 3D ? ? ? ? FF D7 33 DB 39 1D ? ? ? ? 8B F0 89 74 24 2C',
-    6,'return'},
+    '8B 0D ? ? ? ? 85 C9 BE 6B 00 00 00 8D 5E D2 74 0A 83 F9 03 74 05 83 F9 02 75 69 '
+      ..string.rep('? ',0x91)..'83 B8 ? ? ? ? 00 74 08 85 FF 0F 84 ? ? ? ?',
+    6,'taken',0xbe,true},
   {'Troop type selection',
     '8B 44 24 04 83 F8 14 56 C7 05 ? ? ? ? 01 00 00 00 7D 2F 8B 04 85 ? ? ? ?',
     7,'return'},
@@ -40,12 +44,12 @@ local sites={
 function M.install(engine)
   local resolved={}
   for _,spec in ipairs(sites) do
-    local name,pattern,size,patch,skip,relative=unpack(spec)
+    local name,pattern,size,patch,skip,relative,kind=unpack(spec)
     local ok,site=pcall(function()
       local address=assert(core.AOBScan(pattern),'Native input site not found')
       local target=skip and address+skip
       if relative then target=target+core.readInteger(target-4) end
-      return {address=address,bytes=core.readBytes(address,size),patch=patch,target=target,
+      return {address=address,bytes=core.readBytes(address,size),kind=kind,patch=patch,target=target,
         requiredMode=2,loading=engine.pathOverride}
     end)
     if ok then resolved[#resolved+1]=site
