@@ -77,7 +77,7 @@ local function enable(self,config,stage,install)
     local loadLifecycle=require('code/load-lifecycle').new(recorder)
     local matchResults=require('code/match-results').new(recorder,resultSite)
     engine:install(recorder)
-    engine:protectReplaySelection(recorder)
+    require('code/replay-selection').install(engine)
     if engine.trace then
       require('code/network-observer').install(engine.trace)
       require('code/world-hash-observer').install(engine.trace)

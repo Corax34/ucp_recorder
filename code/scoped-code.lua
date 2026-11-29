@@ -23,10 +23,15 @@ function M.build(site,enabled,mode,seed,origin,returnAddresses,offline)
   local function compare(address,value) emit(0x83,0x3d); dword(out,address); emit(value) end
   emit(0x9c) -- pushfd: the conditional branches below must preserve incoming flags
   compare(enabled,1); rel({0x0f,0x85},'original')
-  if offline then compare(offline,1); rel({0x0f,0x84},'patched') end
-  if mode then
-    compare(mode,0); rel({0x0f,0x84},'patched')
-    compare(mode,99); rel({0x0f,0x85},'original')
+  if site.requiredMode then
+    compare(mode,site.requiredMode); rel({0x0f,0x85},'original')
+    compare(site.loading,0); rel({0x0f,0x85},'original')
+  else
+    if offline then compare(offline,1); rel({0x0f,0x84},'patched') end
+    if mode then
+      compare(mode,0); rel({0x0f,0x84},'patched')
+      compare(mode,99); rel({0x0f,0x85},'original')
+    end
   end
   labels.patched=#out; emit(0x9d)
   if site.patch=='tickEntry' then

@@ -327,44 +327,6 @@ function M:afterCommand(recorder)
   end
 end
 
-function M:protectReplaySelection(recorder)
-  local hookCheck=require('code/hook-check')
-  local function guard(name,pattern,bytes,args)
-    local ok,address=pcall(function()
-      local address=assert(core.AOBScan(pattern),'Native routine not found')
-      hookCheck.verify({address=address,bytes=bytes},'Native routine is occupied')
-      return address
-    end)
-    if not ok then
-      local reason=tostring(address)
-      log(ERROR,name..' is off: '..(reason:match('^[^\r\n]+') or reason))
-      return
-    end
-    local original
-    original=core.hookCode(function(...)
-      if recorder.mode=='play' and self.offline and self.offline.roster.mode==2
-          and not self.loading then return 0 end
-      return original(...)
-    end,address,args,1,#bytes)
-  end
-  local selection='56 57 8B F1 8D 46 74 50 33 FF 57 68 ? ? 00 00 B9 ? ? ? ? E8 ? ? ? ? '
-    ..'B9 01 00 00 00 89 0D ? ? ? ? 39 0E 7E ? '
-  local selectionEntry={0x56,0x57,0x8b,0xf1,0x8d,0x46,0x74}
-  -- Both selection factories reserve a tribe before queue admission.
-  guard('Replay selection guard',selection..'8D A4 24 00 00 00 00 8B D1',selectionEntry,1)
-  guard('Replay additive selection guard',selection..'8B 15 ? ? ? ? 55 8B C1',selectionEntry,1)
-  -- Native group recall prunes stale entries before calling the factory.
-  guard('Replay stale group guard','55 56 57 BF 01 00 00 00 8B D7 89 15 ? ? ? ? 39 39 7E ?',
-    {0x55,0x56,0x57,0xbf,1,0,0,0},2)
-  local extreme=native.profile.name=='Extreme'
-  guard('Replay group clear guard',
-    '8B 44 24 04 69 C0 ? ? ? 00 03 C1 B9 ? ? 00 00 83 CA FF 89 10 89 50 04 83 C0 08 83 E9 01 75 ? C2 04 00',
-    {0x8b,0x44,0x24,4,0x69,0xc0,extreme and 0x80 or 0x20,extreme and 0x38 or 0x4e,extreme and 1 or 0,0},2)
-  guard('Replay group assignment guard',
-    '83 EC 14 53 8B 5C 24 20 69 DB ? ? 00 00 55 56 8D 9B ? ? ? ? 57 33 F6 33 FF 66 39 33 8B E9',
-    {0x83,0xec,0x14,0x53,0x8b,0x5c,0x24,0x20},3)
-end
-
 function M:install(recorder)
   local originalQueue
   -- Extra recorded work precedes command-context initialization. Running it
