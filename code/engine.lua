@@ -327,6 +327,30 @@ function M:afterCommand(recorder)
   end
 end
 
+function M.verifyGroupRecall()
+  local pattern='55 56 57 BF 01 00 00 00 8B D7 89 15 ? ? ? ? 39 39 7E ?'
+  local address
+  if core.AOBScanUnique then
+    address=assert(core.AOBScanUnique(pattern))
+  else
+    address=assert(core.AOBScan(pattern))
+    local duplicate,match=pcall(core.AOBScan,pattern,address+1)
+    assert(not duplicate or not match,'More than one native group recall routine matched')
+  end
+  require('code/hook-check').verify({address=address,bytes={0x55,0x56,0x57,0xbf,1,0,0,0}},
+    'Native group recall entry is occupied')
+  return address
+end
+
+function M:protectGroupRecall(recorder,address)
+  local original
+  -- Group recall reserves a tribe slot before submitting the selection command.
+  original=core.hookCode(function(this,slot)
+    if recorder.mode=='play' and self:localSession() then return 0 end
+    return original(this,slot)
+  end,address,2,1,8)
+end
+
 function M:install(recorder)
   local originalQueue
   -- Extra recorded work precedes command-context initialization. Running it

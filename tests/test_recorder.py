@@ -130,6 +130,8 @@ for _,s in ipairs(history.operands) do core.writeBytes(s.address,s.bytes) end
 core.writeBytes(0x4d1700,{139,68,36,4,163,88,86,223,0}); core.writeBytes(0x4d172a,{232})
 local result=require('code/match-results').sites.SHC; core.writeBytes(result.address,result.bytes)
 local world=require('code/world-hash-sites').SHC; core.writeBytes(world.address,world.bytes)
+core.AOBScan=function(_,start) if not start then return 0x535fd0 end end
+core.writeBytes(0x535fd0,{0x55,0x56,0x57,0xbf,1,0,0,0})
 core.hookCode=function() return function() return 0 end end
 core.writeString=function() end
 core.callTo=function() return {} end
