@@ -130,8 +130,15 @@ for _,s in ipairs(history.operands) do core.writeBytes(s.address,s.bytes) end
 core.writeBytes(0x4d1700,{139,68,36,4,163,88,86,223,0}); core.writeBytes(0x4d172a,{232})
 local result=require('code/match-results').sites.SHC; core.writeBytes(result.address,result.bytes)
 local world=require('code/world-hash-sites').SHC; core.writeBytes(world.address,world.bytes)
-core.AOBScan=function(_,start) if not start then return 0x535fd0 end end
+core.AOBScan=function(pattern)
+ if pattern:match('^56') then return pattern:match('8D A4 24') and 0x535b00 or 0x535a30 end
+ if pattern:match('^55') then return 0x535fd0 end
+ return pattern:match('^8B') and 0x459bb0 or 0x459c10
+end
+for _,address in ipairs({0x535b00,0x535a30}) do core.writeBytes(address,{0x56,0x57,0x8b,0xf1,0x8d,0x46,0x74}) end
 core.writeBytes(0x535fd0,{0x55,0x56,0x57,0xbf,1,0,0,0})
+core.writeBytes(0x459bb0,{0x8b,0x44,0x24,4,0x69,0xc0,0x20,0x4e,0,0})
+core.writeBytes(0x459c10,{0x83,0xec,0x14,0x53,0x8b,0x5c,0x24,0x20})
 core.hookCode=function() return function() return 0 end end
 core.writeString=function() end
 core.callTo=function() return {} end
