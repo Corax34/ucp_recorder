@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.52.1 (offline replay input)
+
+- During offline replay, local selection, group and troop-panel input no longer
+  edits the replayed world; destination markers stay visible. Recorder reports
+  `replayViewReady` so view input works on loaded, paused and completed replays.
+- The Automarket replay adapter supports Automarket 1.1.0 and 1.1.1; playback uses
+  the recorded version. It accepts every Protocol 1.x; Protocol 2.x is refused.
+- A restore point Map Extensions cannot read is reported as unreadable.
+- Unchanged: dependencies (UCP >=3.0.7, UI ^1.0.1).
+
 ## 0.52.0 (complete restore points)
 
 - Use the installed Map Extensions save archive API for complete restore points.
@@ -22,8 +32,6 @@
   two save functions with the same five-byte hook and keep the ZIP section format.
   Before, a newer 1.x stopped Recorder at startup ("session hook conflicts at
   readWorld") and the Automarket replay adapter refused it. 2.x is still refused.
-- The Automarket replay adapter accepts every Protocol 1.x. Their custom protocol
-  transport is unchanged since 1.0.0; Protocol 2.x is refused.
 - Load map-extensions' ZIP library from the installed version's folder. The path was
   fixed to map-extensions-1.0.0, so with any other version restore points were switched
   off and multiplayer start worlds could not be captured.
