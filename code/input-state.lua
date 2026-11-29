@@ -6,6 +6,7 @@ M.__index=M
 ---@class RecorderInputState
 ---@field generation integer Changes before and after every world transition.
 ---@field blocked boolean No live extension input is allowed.
+---@field replayViewReady boolean Local view input may use the loaded replay world.
 ---@field version integer API format, independent of the replay file format.
 function M.new(session)
   return setmetatable({session=session,generation=0,depth=0,failed=false,observers={}},M)
@@ -14,11 +15,16 @@ end
 function M:read()
   local s=self.session
   if not s then
-    return {version=M.VERSION,generation=self.generation,blocked=true,mode='none',status='initializing'}
+    return {version=M.VERSION,generation=self.generation,blocked=true,replayViewReady=false,
+      mode='none',status='initializing'}
   end
+  local transitioning=self.failed or self.depth>0 or s.engine.loading==true
+  local playback=s.mode=='play'
   return {version=M.VERSION,generation=self.generation,
-    blocked=self.failed or self.depth>0 or s.mode=='play' or s.engine.loading==true
+    blocked=transitioning or playback
       or s.engine.offline~=nil and s.engine.offline~=false,
+    replayViewReady=not transitioning and playback and s.active==true
+      and (s.status=='playing' or s.status=='finished'),
     mode=s.mode,status=s.status}
 end
 

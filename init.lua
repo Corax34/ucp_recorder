@@ -11,6 +11,7 @@ function module:getInputState()
   local state=input:read()
   if not self.startup or self.startup.status~='ready' then
     state.blocked=true
+    state.replayViewReady=false
     state.status=self.startup and self.startup.status or 'initializing'
   end
   return state

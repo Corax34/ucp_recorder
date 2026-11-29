@@ -5,17 +5,17 @@ Recorder exposes `inputStateVersion == 1`, `getInputState()` and
 change the replay format or submit any commands.
 
 `getInputState()` is synchronous and read-only. It returns
-`{version=1, generation=integer, blocked=boolean, mode, status}`. Before startup
-completes it is blocked; observers may subscribe during module enable without
-forcing a load order. It remains blocked on disabled or failed startup.
+`{version=1, generation=integer, blocked=boolean, replayViewReady=boolean, mode, status}`.
+Before startup completes it is blocked. Observers may subscribe during module enable
+without forcing a load order. It remains blocked on disabled or failed startup.
 Consumers must recheck immediately before native dispatch, reject unavailable or
 unrecognized data, and cancel pending gestures when generation changes.
 
-Ordinary idle/recording sessions permit input. Playback remains blocked through
-loading, pause, completion and failure, even when the native mode looks like
-single-player. Offline multiplayer playback also remains blocked. The native
-screen, text, modal, focus, player authority and synchronization checks remain
-the consumer's responsibility; `blocked=false` alone never authorizes an action.
+Ordinary idle and recording sessions permit live input. During playback,
+`blocked` stays true. `replayViewReady` permits presentation-only input on a
+loaded replay, including paused and completed replays. It is false during
+startup, world transitions, loading and playback failure. Consumers still check
+the native screen, text, modal, focus and synchronization state before dispatch.
 
 Observers run synchronously before and after world transitions, with generation
 already advanced. Before callbacks run, live input is blocked. Callbacks may only
