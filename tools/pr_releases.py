@@ -63,13 +63,12 @@ def package():
     source = Path('source').resolve()
     destination = Path('out')
     profiles = (source / 'code' / 'build-profile.lua').is_file()
-    package = build_module(source, destination, profile='release' if profiles else None,
-                           use_source_manifest=False)
+    package = build_module(source, destination, profile='release' if profiles else None)
     asset, version, checksum = package.path, package.version, package.sha256
     asset.with_suffix('.zip.sha256').write_text(f'{checksum}  {asset.name}\n', encoding='utf-8')
     metadata = dict(build, version=version, sha256=checksum)
     if profiles:
-        diagnostic = build_diagnostic_bundle(source, destination, use_source_manifest=False)
+        diagnostic = build_diagnostic_bundle(source, destination)
         diagnostic.path.with_suffix('.zip.sha256').write_text(
             f'{diagnostic.sha256}  {diagnostic.path.name}\n', encoding='utf-8')
         metadata['diagnosticsSha256'] = diagnostic.sha256
