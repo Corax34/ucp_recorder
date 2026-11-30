@@ -18,8 +18,8 @@ DIAGNOSTIC_MODULES = frozenset({
     'rng-attribution.lua', 'rng-observer.lua', 'rng-fire-context.lua', 'rng-spawn-context.lua',
 })
 
-# Frozen fallback for publishing older PR stages that predate the shared manifest.
-LEGACY_FILES = dict(format=1,
+# Publisher rules and the fallback for source trees without a manifest.
+DEFAULT_FILES = dict(format=1,
     required=['definition.yml', 'options.yml', 'init.lua', 'README.md', 'CHANGELOG.md'],
     trees=[['code', '*.lua'], ['docs', '*.md'], ['docs/images', '*.jpg'], ['locale', '*.yml'], ['locale', '*.md']],
     optional=['tools/compare_multiplayer.py', 'tools/inspect_replay.py'],
@@ -27,7 +27,8 @@ LEGACY_FILES = dict(format=1,
     diagnosticOptions=['singleplayerRngDiagnostics', 'multiplayerDiagnostics', 'multiplayerDiagnosticsStartTick', 'multiplayerDiagnosticsEndTick'])
 
 
-def build_module(source: Path, destination: Path, *, profile: str | None = None) -> ModulePackage:
+def build_module(source: Path, destination: Path, *, profile: str | None = None,
+                 use_source_manifest: bool = True) -> ModulePackage:
     if profile not in (None, 'release', 'diagnostic'):
         raise ValueError('Unknown recorder build profile')
     source = source.resolve()
@@ -43,10 +44,13 @@ def build_module(source: Path, destination: Path, *, profile: str | None = None)
     if not match:
         raise ValueError('Invalid recorder version')
     version = match.group(1)
-    manifest = source / 'package-files.json'
-    if manifest.is_symlink() or not manifest.resolve().is_relative_to(source):
-        raise ValueError('Package manifest is outside the source tree')
-    rules = json.loads(manifest.read_text(encoding='utf-8')) if manifest.exists() else LEGACY_FILES
+    rules = DEFAULT_FILES
+    if use_source_manifest:
+        manifest = source / 'package-files.json'
+        if manifest.is_symlink() or not manifest.resolve().is_relative_to(source):
+            raise ValueError('Package manifest is outside the source tree')
+        if manifest.exists():
+            rules = json.loads(manifest.read_text(encoding='utf-8'))
     if rules['format'] != 1:
         raise ValueError('Unsupported recorder package manifest')
     files = [source / name for name in rules['required']]
@@ -87,11 +91,13 @@ def build_module(source: Path, destination: Path, *, profile: str | None = None)
     return ModulePackage(asset, version, hashlib.sha256(asset.read_bytes()).hexdigest())
 
 
-def build_diagnostic_bundle(source: Path, destination: Path) -> ModulePackage:
+def build_diagnostic_bundle(source: Path, destination: Path, *,
+                            use_source_manifest: bool = True) -> ModulePackage:
     """The outer asset has a distinct name; its inner ZIP has UCP's exact identity."""
     from tempfile import TemporaryDirectory
     with TemporaryDirectory() as temporary:
-        module = build_module(source, Path(temporary), profile='diagnostic')
+        module = build_module(source, Path(temporary), profile='diagnostic',
+                              use_source_manifest=use_source_manifest)
         destination.mkdir(parents=True, exist_ok=True)
         asset = destination / f'recorder-{module.version}-diagnostics-bundle.zip'
         with zipfile.ZipFile(asset, 'w', zipfile.ZIP_DEFLATED) as archive:

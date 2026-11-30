@@ -27,6 +27,12 @@ def discover():
     source = os.environ['SOURCE_REPO']
     publisher = os.environ['GITHUB_REPOSITORY']
     requested = os.environ.get('REQUESTED_PR', '')
+    if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request_target' and publisher != source:
+        # Fork PR numbers belong to the fork, never to the upstream repository.
+        output(builds={'include': []}, tests={'include': []}, count=0)
+        return
+    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and not requested:
+        raise ValueError('Choose an upstream PR number to publish.')
     if requested:
         assert requested.isdecimal(), 'PR must be a number'
         pulls = [json.loads(gh('api', f'repos/{source}/pulls/{requested}'))]
@@ -57,12 +63,13 @@ def package():
     source = Path('source').resolve()
     destination = Path('out')
     profiles = (source / 'code' / 'build-profile.lua').is_file()
-    package = build_module(source, destination, profile='release' if profiles else None)
+    package = build_module(source, destination, profile='release' if profiles else None,
+                           use_source_manifest=False)
     asset, version, checksum = package.path, package.version, package.sha256
     asset.with_suffix('.zip.sha256').write_text(f'{checksum}  {asset.name}\n', encoding='utf-8')
     metadata = dict(build, version=version, sha256=checksum)
     if profiles:
-        diagnostic = build_diagnostic_bundle(source, destination)
+        diagnostic = build_diagnostic_bundle(source, destination, use_source_manifest=False)
         diagnostic.path.with_suffix('.zip.sha256').write_text(
             f'{diagnostic.sha256}  {diagnostic.path.name}\n', encoding='utf-8')
         metadata['diagnosticsSha256'] = diagnostic.sha256
