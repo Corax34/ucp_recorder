@@ -1,32 +1,41 @@
---[[
-	Fixes which might be needed for stable recordings
-	Test this
-]]--
+local native=require('code/native')
+local profiles=require('code/scoped-sites')
+local emitter=require('code/scoped-code')
+local M={}
 
-return {
-	apply = function() 
-		--- faulty randomness line? This one is called extra when loading from the load game menu
-		-- dust clouds arising from removed keeps...
-		core.writeCode(0x004fc4a3, {0x90, 0x90, 0x90, 0x90, 0x90})
-		core.writeCode(0x004fc627, {core.AssemblyLambda([[sub esp, 48]], {})})
+function M.verify(seed)
+  local sites=assert(profiles[native.profile.name])
+  for _,site in ipairs(sites) do
+    if site.kind~='seed' or seed~=nil then
+      require('code/hook-check').verify(site,'Recorder simulation hook conflicts at '..site.name)
+    end
+  end
+  return sites
+end
 
-		--- Mother RNG fix, nopping out. Could also switch with RNG1 to keep the baby cry noise
-		core.writeCode(0x005474a3, {0x90, 0x90, 0x90, 0x90, 0x90})
+function M.install(sites,enabled,mode,seed,offline)
+  local returnAddresses={}
+  for _,site in ipairs(sites) do
+    if site.kind~='seed' or seed~=nil then
+      local size=#emitter.build(site,enabled,mode,seed,0,nil,offline)
+      local target=core.allocateCode(size)
+      core.writeCode(target,emitter.build(site,enabled,mode,seed,target,returnAddresses,offline))
+      core.writeCode(site.address,emitter.jump(site.address,target,#site.bytes))
+    end
+  end
+  return returnAddresses
+end
 
-		-- removing all function calls to RNG1 that come from the music thread.
-		core.writeCode(0x0047a8d5, {0x90, 0x90, 0x90, 0x90, 0x90})
-		core.writeCode(0x0047a86b, {0x90, 0x90, 0x90, 0x90, 0x90})
-		
-		core.writeCode(0x0047c348, {0x90, 0x90, 0x90, 0x90, 0x90})
+function M.installTick(site,enabled,mode,halt,callback,originalCallback,offline,exitAddress)
+  local tick={address=site.address,bytes=site.bytes,kind='raw',patch='tick',
+    halt=halt,callback=callback,originalCallback=originalCallback,skipTick=assert(exitAddress)}
+  M.install({tick},enabled,mode,nil,offline)
+end
 
-		--- Right click menu fixes (during pause):
-		-- Do not process tick when game is paused and pull down terrain or flatten terrain is used
-		core.writeCode(0x0045ceff, {0x90, 0x90})
-
-		-- Do not increase match time when game is paused and flatten terrain is used
-		core.writeCode(0x0045ce34, {0xEB, 0x46})
-
-		-- Removing mothers and children (TODO test without this)
-		core.writeCode(0x004582ed, {0xEB})
-	end
-}
+function M.tickEntry(sites,halt,playback,internalWork)
+  local site=sites.tickEntry
+  return {address=site.address,bytes=site.bytes,kind='raw',patch='tickEntry',
+    halt=halt,playback=playback,paused=sites.paused,
+    menu=sites.haltingMenu.address,gameCore=sites.gameCore,internalWork=internalWork}
+end
+return M

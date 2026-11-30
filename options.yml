@@ -1,27 +1,78 @@
 meta:
-  version: 0.0.1
+  version: 1.0.0
 options:
-- url: recorder.rngLogMethod
-  header: "Type of logging method"
-  text: "Type of logging method for recorded gameplay"
+- url: recorder.singleplayerRngDiagnostics
+  header: "{{rng_header}}"
+  text: "{{rng_text}}"
   hasHeader: true
-  display: 
+  display: UCP2Switch
+  category: ["{{recorder_category}}", "{{diagnostics_category}}"]
   contents:
-    type: string
-    value: "trace"
-- url: recorder.useFixedSeed
-  header: "Use fixed seed"
-  text: "Using fixed seeds guarantees deterministic gameplay"
+    type: boolean
+    value: false
+- url: recorder.autoRecord
+  header: "{{auto_header}}"
+  text: "{{auto_text}}"
   hasHeader: true
-  display: 
+  display: UCP2Switch
+  category: ["{{recorder_category}}"]
   contents:
     type: boolean
     value: true
-- url: fixedSeed
-  header: "Fixed Seed"
-  text: "A seed can be entered in case fixed seeds are used"
+- url: recorder.useFixedSeed
+  header: "{{seed_on_header}}"
+  text: "{{seed_on_text}}"
   hasHeader: true
-  display: 
+  display: UCP2Switch
+  category: ["{{recorder_category}}"]
+  contents:
+    type: boolean
+    value: true
+- url: recorder.fixedSeed
+  enabled: recorder.useFixedSeed
+  header: "{{seed_header}}"
+  text: "{{seed_header}}"
+  tooltip: "{{seed_text}}"
+  hasHeader: true
+  display: Number
+  category: ["{{recorder_category}}"]
   contents:
     type: integer
     value: 1
+    min: -2147483648
+    max: 2147483647
+- url: recorder.multiplayerDiagnostics
+  header: "{{mp_header}}"
+  text: "{{mp_text}}"
+  hasHeader: true
+  display: UCP2Switch
+  category: ["{{recorder_category}}", "{{diagnostics_category}}"]
+  contents:
+    type: boolean
+    value: false
+- url: recorder.multiplayerDiagnosticsStartTick
+  enabled: recorder.multiplayerDiagnostics
+  header: "{{start_header}}"
+  text: "{{start_header}}"
+  tooltip: "{{start_text}}"
+  hasHeader: true
+  display: Number
+  category: ["{{recorder_category}}", "{{diagnostics_category}}"]
+  contents:
+    type: integer
+    value: 64
+    min: 64
+    max: 2147483520
+- url: recorder.multiplayerDiagnosticsEndTick
+  enabled: recorder.multiplayerDiagnostics
+  header: "{{end_header}}"
+  text: "{{end_header}}"
+  tooltip: "{{end_text}}"
+  hasHeader: true
+  display: Number
+  category: ["{{recorder_category}}", "{{diagnostics_category}}"]
+  contents:
+    type: integer
+    value: 0
+    min: 0
+    max: 2147483584

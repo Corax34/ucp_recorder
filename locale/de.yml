@@ -1,0 +1,21 @@
+{
+  "recorder_category": "Rekorder",
+  "diagnostics_category": "Diagnose",
+  "auto_header": "Automatisch aufnehmen",
+  "auto_text": "Einzelspieler-Gefechte und Mehrspieler-Partien auf diesem PC aufnehmen. Benannte Kopien im Pausenmenü speichern.",
+  "seed_on_header": "Festen Startwert verwenden",
+  "seed_on_text": "Den folgenden Startwert für neue Einzelspieler-Aufnahmen verwenden. Für Replays optional; ohne Einfluss auf Mehrspieler-Partien.",
+  "seed_header": "Startwert",
+  "seed_text": "Ganze Zahl von -2147483648 bis 2147483647. Nur bei aktiviertem festen Startwert verwendet.",
+  "rng_header": "Einzelspieler-Zufallsdiagnose",
+  "rng_text": "Zufallsaufrufe protokollieren. Vor der Aufnahme einschalten und zur Wiedergabe aktiviert lassen. Zusätzlicher Aufwand und bis zu 64 MiB pro Versuch.",
+  "mp_header": "Mehrspieler-Zufallsdiagnose",
+  "mp_text": "Zufallsaufrufe im Mehrspieler protokollieren. Ohne automatische Aufnahme nur Diagnosedaten erfassen. Aktiviert keine Mehrspieler-Wiedergabe.",
+  "start_header": "Diagnose-Starttick",
+  "start_text": "Auf beiden PCs dasselbe Vielfache von 64 vor dem Endtick verwenden. Bei Endtick 0 ignoriert.",
+  "end_header": "Diagnose-Endtick",
+  "end_text": "0 protokolliert bis zum Missionsende. Sonst auf beiden PCs dasselbe spätere Vielfache von 64 verwenden. Die automatische Aufnahme läuft weiter.",
+  "tags.replay": "Wiederholungen",
+  "tags.multiplayer": "Mehrspieler",
+  "tags.tools": "Werkzeuge"
+}

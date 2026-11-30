@@ -1,0 +1,21 @@
+{
+  "recorder_category": "Felvevő",
+  "diagnostics_category": "Diagnosztika",
+  "auto_header": "Automatikus felvétel",
+  "auto_text": "Egyjátékos csaták és többjátékos meccsek rögzítése ezen a gépen. Elnevezett másolatok mentése a szünetmenüből.",
+  "seed_on_header": "Rögzített kezdőérték használata",
+  "seed_on_text": "Az alábbi kezdőérték használata új egyjátékos felvételekhez. Visszajátszáshoz nem kötelező; a többjátékos módot nem érinti.",
+  "seed_header": "Kezdőérték",
+  "seed_text": "Egész szám -2147483648 és 2147483647 között. Csak a rögzített kezdőérték bekapcsolásakor használatos.",
+  "rng_header": "Egyjátékos véletlenszám-diagnosztika",
+  "rng_text": "Véletlenszám-hívások naplózása. Felvétel előtt kapcsolja be, és lejátszáskor is hagyja bekapcsolva. Többletterhelés és legfeljebb 64 MiB próbánként.",
+  "mp_header": "Többjátékos véletlenszám-diagnosztika",
+  "mp_text": "Többjátékos véletlenszám-hívások naplózása. Automatikus felvétel nélkül csak diagnosztika készül. Nem engedélyezi a többjátékos visszajátszást.",
+  "start_header": "Diagnosztika kezdő tickje",
+  "start_text": "Mindkét gépen ugyanazt a 64-gyel osztható értéket használja, a záró tick előtt. Ha a záró tick 0, nincs hatása.",
+  "end_header": "Diagnosztika záró tickje",
+  "end_text": "0 esetén naplózás a küldetésből való kilépésig. Egyébként mindkét gépen ugyanazt a későbbi, 64-gyel osztható értéket használja. Az automatikus felvétel folytatódik.",
+  "tags.replay": "Visszajátszások",
+  "tags.multiplayer": "Többjátékos",
+  "tags.tools": "Eszközök"
+}
