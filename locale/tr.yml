@@ -1,0 +1,21 @@
+{
+  "recorder_category": "Kaydedici",
+  "diagnostics_category": "Tanılama",
+  "auto_header": "Otomatik kaydet",
+  "auto_text": "Tek oyunculu çarpışmaları ve çok oyunculu maçları bu bilgisayara kaydet. Duraklatma menüsünden adlandırılmış kopyalar kaydet.",
+  "seed_on_header": "Sabit tohum kullan",
+  "seed_on_text": "Yeni tek oyunculu kayıtlar için aşağıdaki tohumu kullan. Tekrarlar için isteğe bağlıdır; çok oyunculu modu etkilemez.",
+  "seed_header": "Başlangıç tohumu",
+  "seed_text": "-2147483648 ile 2147483647 arasında tam sayı. Yalnızca sabit tohum etkinken kullanılır.",
+  "rng_header": "Tek oyunculu rastgele sayı tanılaması",
+  "rng_text": "Rastgele sayı çağrılarını günlüğe yaz. Kayıttan önce aç ve oynatırken açık tut. Ek yük ve deneme başına en fazla 64 MiB oluşturur.",
+  "mp_header": "Çok oyunculu rastgele sayı tanılaması",
+  "mp_text": "Çok oyunculu rastgele sayı çağrılarını günlüğe yaz. Otomatik kayıt kapalıysa yalnızca tanılama kaydedilir. Çok oyunculu tekrar oynatmayı etkinleştirmez.",
+  "start_header": "Tanılama başlangıç tiki",
+  "start_text": "İki bilgisayarda da bitiş tikinden önceki aynı 64 katını kullan. Bitiş tiki 0 ise yok sayılır.",
+  "end_header": "Tanılama bitiş tiki",
+  "end_text": "0, görevden çıkana kadar günlük tutar. Aksi halde iki bilgisayarda da daha sonraki aynı 64 katını kullan. Otomatik kayıt devam eder.",
+  "tags.replay": "Tekrarlar",
+  "tags.multiplayer": "Çok oyunculu",
+  "tags.tools": "Araçlar"
+}

@@ -1,104 +1,142 @@
-local menuItemSize = 0x50
+local native=require('code/native')
+local NativeUI=require('code/native-ui')
+local Browser=require('code/browser')
+local tr=require('code/locale').text
+local M={}
 
-local originalMenuItemArraySize = 0x1D10
-local originalMenuItemArrayAddress = 0x005e9848
+function M.createButtons(recorder,sites)
+  -- Native report actions 71..79 reject logical pause before opening the book.
+  -- A viewer may inspect a frozen/finished replay. Admit only that UI branch;
+  -- never clear the world's pause, change its actor or release the tick gate.
+  require('code/fixes').install({sites.reportPause},recorder.playbackActive,
+    recorder.engine.base+0x618,nil,recorder.engine.offlineFlag)
+  local browser=Browser:new(recorder)
+  local editor,editorAction,editorBack,editorTitle,editorError,nameDialog
+  local function short(reason) return tostring(reason):match('^[^\n]+'):gsub('^.-:%d+: ','') end
+  local ui=NativeUI.new(sites,function(reason)
+    browser.message=short(reason)
+    print('Replay menu: '..tostring(reason))
+  end)
+  M.browser=browser
+  local view=require('code/replay-view').new(recorder)
+  M.view=view
+  M.hud=require('code/replay-hud').new(recorder,view)
+  M.hud:install(ui)
+  ui.renderScope=function(callback)
+    local screen=core.readInteger(native.addr(0x1fe7d1c))
+    if ui:activeDialog()~=-1 or (screen~=14 and screen~=16) then return callback() end
+    local ok,result=pcall(view.render,view,callback)
+    if not ok then browser.message=short(result); print('Replay view: '..tostring(result)) end
+    return ok and result or nil
+  end
+  ui:installViewRender()
+  local function cancelName()
+    editor=nil
+    ui:show(editorBack)
+  end
+  local function saveName()
+    local ok,reason=pcall(editorAction,editor.value)
+    if ok then editor=nil; ui:show(reason or editorBack)
+    else editorError=short(reason) end
+  end
+  local function openName(value,action,back,title)
+    editor=require('code/name-editor').new(value)
+    editorAction=action; editorBack=back
+    editorTitle=title or 'Save replay'
+    editorError=nil
+    ui:show(nameDialog)
+  end
+  nameDialog=ui:modal({
+    {x=24,y=40,width=552,height=36,label=function() return editor and editor:label() or '' end,
+      action=function() if editor then editor.selected=true end end,selected=function() return true end},
+    {x=24,y=126,width=160,height=30,label=function() return tr('Cancel') end,action=cancelName},
+    {x=416,y=126,width=160,height=30,label=function() return tr('Save name') end,action=saveName},
+  },3,600,180,function(x,y)
+    if editorError then ui:text(tr(editorError),x+300,y+90,1,18,false,552) end
+  end,function() return tr(editorTitle) end)
+  ui:installInput(function()
+    return recorder.engine:localSession() or ui:activeDialog()==M.statusDialog or ui:activeDialog()==nameDialog
+  end,function(message,key)
+    if ui:activeDialog()==nameDialog and editor then
+      local action=editor:input(message,key)
+      if action=='save' then saveName() elseif action=='cancel' then cancelName() end
+    elseif message==0x102 and key==27 then
+      if ui:activeDialog()==M.statusDialog then ui:show(5) else ui:close() end
+    end
+  end)
+  ui:extendPause(function()
+    if not recorder.engine:localSession() then return tr('Replay status') end
+    if recorder.status=='error' then return tr('Replay failed - details') end
+    return tr(recorder.status=='recording' and 'Save replay' or 'Replay status')
+  end,function()
+    if not recorder.engine:localSession() then
+      ui:show(M.statusDialog)
+    elseif recorder.status=='recording' and recorder.observedTick then
+      openName(require('code/sessions').title(recorder.manifest),function(name)
+        local copy=recorder:saveCopy(name)
+        browser.message=tr('Saved: %s',require('code/sessions').title(copy))
+        return M.statusDialog
+      end,5)
+    else
+      browser.message=recorder.error and short(recorder.error)
+        or tr('Replay %s. Leave the mission to return to the library.',recorder.status)
+      ui:show(M.statusDialog)
+    end
+  end,function()
+    return recorder.mode~='play' and (not recorder.engine:localSession() or recorder.mode~='none' or recorder.status=='error')
+  end,function() return recorder.mode=='play' end)
+  M.statusDialog=ui:modal({
+    -- This submenu is opened from the native options menu. That owner already
+    -- suspends the world and provides Resume game; Back must not toggle pause.
+    {x=24,y=208,width=260,height=30,label=function() return tr('Back') end,
+      action=function() ui:show(5) end},
+    {x=316,y=208,width=260,height=30,label=function()
+      local trace=recorder.engine.trace
+      if not recorder.engine:localSession() and trace and trace.file and trace.saveCopy then return tr('Save capture as...') end
+      return ''
+    end,action=function()
+      local trace=recorder.engine.trace
+      if not recorder.engine:localSession() and trace and trace.file and trace.saveCopy then
+        openName(trace.capture.id,function(name)
+          local copy=trace:saveCopy(name)
+          browser.message=tr('Saved: %s',copy.displayName)
+          return M.statusDialog
+        end,M.statusDialog,'Save capture as...')
+      end
+    end}
+  },2,600,262,function(x,y)
+    if not recorder.engine:localSession() then
+      local lines=recorder.engine.trace and recorder.engine.trace:statusLines()
+        or {'Multiplayer replay recording is not available.', 'Test capture is disabled for this launch.'}
+      for i,line in ipairs(lines) do ui:text(tr(line),x+24,y+48+i*26,0,18,false,552) end
+      return
+    end
+    local message=browser.message
+    ui:text(tr(message),x+24,y+70,0,18,false,552)
+    if recorder.status=='error' and recorder.mode=='record' then
+      ui:text(tr('Recording stopped. This match is no longer being recorded.'),x+24,y+98)
+      ui:text(tr('Resume the game to continue playing normally.'),x+24,y+124)
 
-local newSize = originalMenuItemArraySize + 2 * menuItemSize -- 2 additional MenuItems
-local newMenuItemArrayAddress = core.allocate(newSize, true)
+    end
+    if recorder.status=='recording' then ui:text(tr('Automatic recording continues until you leave the match.'),x+24,y+98) end
+  end,function() return tr('Replay status') end)
+  M.history=require('code/history-native').new(ui,recorder,browser,function(value,action)
+    openName(value,action,-1,'Rename replay...')
+  end)
+  M.hud.showStatistics=function() M.history:showFinishedStatistics() end
+  M.hud.controls.input=function(direction) ui.nativeSpeedKey(direction) end
+  local historyKey=ui.onNativeKey
+  ui.onNativeKey=function(message,key)
+    return M.hud:key(message,key) or (historyKey and historyKey(message,key))
+  end
+  ui.onMenuUpdated=function()
+    require('code/snapshot-jobs').poll()
+    if recorder.snapshots and recorder.snapshots.requested then
+      recorder:guard(function() recorder.snapshots:advance() end)
+    else M.history:advance() end
+  end
 
-local newItem1Address = newMenuItemArrayAddress + newSize - 3 * menuItemSize
-local newItem2Address = newMenuItemArrayAddress + newSize - 2 * menuItemSize
-local newTerminatorAddress = newMenuItemArrayAddress + newSize - 1 * menuItemSize
-
-local placeRecordButton = function(recorder)
-		-- init button
-		
-		local recordButtonCallback = function()
-			if recorder.mode == "none" then
-				recorder:startRecording()
-				core.writeInteger(newItem1Address + 32, 0x40000239) -- buttonGraphic
-				print("Starting new recording!")
-			elseif recorder.mode == "record" then
-				recorder:stopRecording()
-				recorder:discardFiles()
-				core.writeInteger(newItem1Address + 32, 0x4000023A) -- buttonGraphic
-				print("discarded")
-			end
-		end
-		
-		core.writeInteger(newItem1Address + 0, 0x00000003) -- type
-		core.writeInteger(newItem1Address + 4, 380) -- xPos
-		core.writeInteger(newItem1Address + 8, 560) -- yPos
-		core.writeInteger(newItem1Address + 12, 80) -- width
-		core.writeInteger(newItem1Address + 16, 80) -- height
-		core.writeInteger(newItem1Address + 20, utils.createLuaFunctionWrapper(recordButtonCallback)) -- 
-		core.writeInteger(newItem1Address + 24, 2) -- callbackParam
-		core.writeInteger(newItem1Address + 28, 0x0042AE90) -- renderFunc
-		core.writeInteger(newItem1Address + 32, 0x4000023A) -- unkown | buttonGraphic 23A off 239 on
-		core.writeInteger(newItem1Address + 36, 0x00000003) -- unknown
-		core.writeInteger(newItem1Address + 40, 0x00000000) -- unknown
-		core.writeInteger(newItem1Address + 44, 0x00000000) -- unknown
-		core.writeInteger(newItem1Address + 48, 0x0000FFF0) -- unknown
-		
-		core.writeInteger(newItem1Address + 72, 0x00000045) -- unknown
 end
 
-local placePlaybackButton = function(recorder)
-		-- init button
-		
-		local playbackButtonCallback = function()
-			print("playback button")
-			if recorder.mode == "none" then
-				recorder:startPlayback()
-				core.writeInteger(newItem2Address + 32, 0x40000239) -- buttonGraphic
-				print("Starting new playback!")
-			elseif recorder.mode == "play" then
-				recorder:stopPlayback()
-				core.writeInteger(newItem2Address + 32, 0x4000023A) -- buttonGraphic
-				print("discarded playback")
-			end
-		end
-		
-		core.writeInteger(newItem2Address + 0, 0x00000003) -- type
-		core.writeInteger(newItem2Address + 4, 290) -- xPos
-		core.writeInteger(newItem2Address + 8, 560) -- yPos
-		core.writeInteger(newItem2Address + 12, 80) -- width
-		core.writeInteger(newItem2Address + 16, 80) -- height
-		core.writeInteger(newItem2Address + 20, utils.createLuaFunctionWrapper(playbackButtonCallback)) -- 
-		core.writeInteger(newItem2Address + 24, 2) -- callbackParam
-		core.writeInteger(newItem2Address + 28, 0x0042AE90) -- renderFunc
-		core.writeInteger(newItem2Address + 32, 0x4000023A) -- unkown | buttonGraphic 23A off 239 on
-		core.writeInteger(newItem2Address + 36, 0x00000003) -- unknown
-		core.writeInteger(newItem2Address + 40, 0x00000000) -- unknown
-		core.writeInteger(newItem2Address + 44, 0x00000000) -- unknown
-		core.writeInteger(newItem2Address + 48, 0x0000FFF0) -- unknown
-		
-		core.writeInteger(newItem2Address + 72, 0x00000045) -- unknown
-end
-
-return {
-	createButtons = function(recorder)
-				-- copy original ui array to new array
-		core.copyMemory(newMenuItemArrayAddress, originalMenuItemArrayAddress, originalMenuItemArraySize)
-		
-		-- copy 0x66 terminator one element further back
-		core.copyMemory(newTerminatorAddress, 
-										newItem1Address, 
-										menuItemSize)
-		
-		placeRecordButton(recorder)
-		placePlaybackButton(recorder)
-		
-		-- overwrite reference
-		core.writeCode(0x0059AB30, { core.AssemblyLambda([[
-			push newMenuItemArrayAddress
-		]], 
-		{ newMenuItemArrayAddress = newMenuItemArrayAddress, }) })
-		
-	end,
-	
-	resetButtons = function()
-		core.writeInteger(newItem1Address + 32, 0x4000023A) -- reset recording button graphic
-		core.writeInteger(newItem2Address + 32, 0x4000023A) -- reset playback button graphic
-	end,
-}
+function M.resetButtons() end -- Labels derive from session state at render time.
+return M
